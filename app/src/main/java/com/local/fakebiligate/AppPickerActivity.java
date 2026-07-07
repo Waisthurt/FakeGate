@@ -13,8 +13,13 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.text.Collator;
 import java.util.ArrayList;
@@ -38,8 +43,11 @@ public class AppPickerActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_app_picker);
 
+        LinearLayout contentContainer = findViewById(R.id.content_container);
         ListView listView = findViewById(R.id.app_list);
         EditText searchInput = findViewById(R.id.search_input);
+
+        applyWindowInsets(contentContainer);
 
         adapter = new AppListAdapter();
         listView.setAdapter(adapter);
@@ -61,6 +69,26 @@ public class AppPickerActivity extends Activity {
             public void afterTextChanged(Editable s) {
             }
         });
+    }
+
+    private void applyWindowInsets(LinearLayout contentContainer) {
+        final int baseLeft = contentContainer.getPaddingLeft();
+        final int baseTop = contentContainer.getPaddingTop();
+        final int baseRight = contentContainer.getPaddingRight();
+        final int baseBottom = contentContainer.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(contentContainer, (view, windowInsets) -> {
+            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(
+                    baseLeft,
+                    baseTop + systemBars.top,
+                    baseRight,
+                    baseBottom + systemBars.bottom
+            );
+            return windowInsets;
+        });
+
+        ViewCompat.requestApplyInsets(contentContainer);
     }
 
     private void loadLaunchableApps() {

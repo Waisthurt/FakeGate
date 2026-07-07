@@ -13,12 +13,16 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.Insets;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.util.UUID;
 
@@ -26,15 +30,12 @@ public class MainActivity extends Activity {
 
     private static final int REQUEST_DISGUISE_APP = 1001;
     private static final int REQUEST_PRIMARY_APP = 1002;
-    private static final int REQUEST_SECONDARY_APP = 1003;
 
     private SelectedApp disguiseApp;
     private SelectedApp primaryApp;
-    private SelectedApp secondaryApp;
 
     private TextView disguiseSummary;
     private TextView primarySummary;
-    private TextView secondarySummary;
     private EditText windowInput;
 
     @Override
@@ -44,28 +45,26 @@ public class MainActivity extends Activity {
 
         disguiseSummary = findViewById(R.id.disguise_summary);
         primarySummary = findViewById(R.id.primary_summary);
-        secondarySummary = findViewById(R.id.secondary_summary);
         windowInput = findViewById(R.id.window_input);
+        LinearLayout contentContainer = findViewById(R.id.content_container);
 
         Button disguiseButton = findViewById(R.id.pick_disguise_button);
         Button primaryButton = findViewById(R.id.pick_primary_button);
-        Button secondaryButton = findViewById(R.id.pick_secondary_button);
         Button createButton = findViewById(R.id.create_shortcut_button);
 
         disguiseButton.setOnClickListener(v -> openPicker(REQUEST_DISGUISE_APP));
         primaryButton.setOnClickListener(v -> openPicker(REQUEST_PRIMARY_APP));
-        secondaryButton.setOnClickListener(v -> openPicker(REQUEST_SECONDARY_APP));
         createButton.setOnClickListener(v -> createPinnedShortcut());
 
         if (savedInstanceState != null) {
             disguiseApp = restoreSelectedApp(savedInstanceState, "disguise");
             primaryApp = restoreSelectedApp(savedInstanceState, "primary");
-            secondaryApp = restoreSelectedApp(savedInstanceState, "secondary");
             windowInput.setText(String.valueOf(savedInstanceState.getLong("window_ms", 5000L)));
         } else {
             windowInput.setText("5000");
         }
 
+        applyWindowInsets(contentContainer);
         refreshSelectedAppViews();
     }
 
@@ -74,7 +73,6 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(outState);
         saveSelectedApp(outState, "disguise", disguiseApp);
         saveSelectedApp(outState, "primary", primaryApp);
-        saveSelectedApp(outState, "secondary", secondaryApp);
         outState.putLong("window_ms", parseWindowMs());
     }
 
@@ -95,8 +93,6 @@ public class MainActivity extends Activity {
             disguiseApp = selectedApp;
         } else if (requestCode == REQUEST_PRIMARY_APP) {
             primaryApp = selectedApp;
-        } else if (requestCode == REQUEST_SECONDARY_APP) {
-            secondaryApp = selectedApp;
         }
 
         refreshSelectedAppViews();
@@ -106,10 +102,29 @@ public class MainActivity extends Activity {
         startActivityForResult(new Intent(this, AppPickerActivity.class), requestCode);
     }
 
+    private void applyWindowInsets(LinearLayout contentContainer) {
+        final int baseLeft = contentContainer.getPaddingLeft();
+        final int baseTop = contentContainer.getPaddingTop();
+        final int baseRight = contentContainer.getPaddingRight();
+        final int baseBottom = contentContainer.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(contentContainer, (view, windowInsets) -> {
+            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(
+                    baseLeft,
+                    baseTop + systemBars.top,
+                    baseRight,
+                    baseBottom + systemBars.bottom
+            );
+            return windowInsets;
+        });
+
+        ViewCompat.requestApplyInsets(contentContainer);
+    }
+
     private void refreshSelectedAppViews() {
-        disguiseSummary.setText(formatSummary(disguiseApp, "未选择用于伪装的 App"));
+        disguiseSummary.setText(formatSummary(disguiseApp, "未选择用作伪装和二次点击目标的 App"));
         primarySummary.setText(formatSummary(primaryApp, "未选择首次点击打开的 App"));
-        secondarySummary.setText(formatSummary(secondaryApp, "未选择再次点击打开的 App"));
     }
 
     private String formatSummary(SelectedApp app, String emptyText) {
@@ -120,8 +135,8 @@ public class MainActivity extends Activity {
     }
 
     private void createPinnedShortcut() {
-        if (disguiseApp == null || primaryApp == null || secondaryApp == null) {
-            Toast.makeText(this, "请先选完三个 App", Toast.LENGTH_SHORT).show();
+        if (disguiseApp == null || primaryApp == null) {
+            Toast.makeText(this, "请先选完两个 App", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -140,9 +155,9 @@ public class MainActivity extends Activity {
         shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_PRIMARY_PACKAGE, primaryApp.packageName);
         shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_PRIMARY_ACTIVITY, primaryApp.activityName);
         shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_PRIMARY_LABEL, primaryApp.label);
-        shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_SECONDARY_PACKAGE, secondaryApp.packageName);
-        shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_SECONDARY_ACTIVITY, secondaryApp.activityName);
-        shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_SECONDARY_LABEL, secondaryApp.label);
+        shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_SECONDARY_PACKAGE, disguiseApp.packageName);
+        shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_SECONDARY_ACTIVITY, disguiseApp.activityName);
+        shortcutIntent.putExtra(ShortcutDispatchActivity.EXTRA_SECONDARY_LABEL, disguiseApp.label);
 
         ShortcutInfoCompat.Builder builder = new ShortcutInfoCompat.Builder(this, shortcutId)
                 .setShortLabel(disguiseApp.label)
