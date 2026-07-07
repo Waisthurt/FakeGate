@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">快捷入口工厂</string>
+    <string name="picker_title">选择 App</string>
+    <string name="main_title">创建伪装快捷方式</string>
+    <string name="main_subtitle">选择桌面伪装图标、首次打开的 App 和再次点击后打开的 App。</string>
+    <string name="disguise_title">1. 伪装图标来源</string>
+    <string name="disguise_button">选择用于伪装的 App</string>
+    <string name="primary_title">2. 首次点击打开</string>
+    <string name="primary_button">选择首次打开的 App</string>
+    <string name="secondary_title">3. 时间窗内再次点击打开</string>
+    <string name="secondary_button">选择再次打开的 App</string>
+    <string name="window_title">4. 双击时间窗口（毫秒）</string>
+    <string name="window_hint">例如 5000</string>
+    <string name="create_shortcut">创建桌面快捷方式</string>
+    <string name="search_hint">搜索应用名称或包名</string>
+</resources>
